@@ -23,6 +23,11 @@
     padding: 14px 28px; font-size: 16px; font-weight: 600; margin-bottom: 20px;
   }
   #connectBtn:active { background: #17835f; }
+  .distance-box {
+    background: #16332a; border: 1px solid #2a5747; border-radius: 12px;
+    padding: 10px 24px; margin-bottom: 16px; font-size: 15px; text-align: center;
+  }
+  .distance-box span { font-weight: 700; color: #4ade80; font-size: 19px; }
   .dpad {
     display: grid; grid-template-columns: repeat(3, 76px);
     grid-template-rows: repeat(3, 60px); gap: 10px; margin-bottom: 20px;
@@ -47,6 +52,8 @@
   <div id="status" class="status disconnected">Not connected</div>
   <button id="connectBtn">Connect via Bluetooth</button>
 
+  <div class="distance-box">Distance: <span id="dist">--</span> cm</div>
+
   <div class="dpad">
     <div></div>
     <button class="ctrl-btn" data-cmd="F">▲</button>
@@ -69,12 +76,14 @@
 <script>
 const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 const RX_UUID       = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // write (app -> robot)
+const TX_UUID       = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // notify (robot -> app)
 
-let device, server, rxChar;
+let device, server, rxChar, txChar;
 let currentActive = null;
 
 const statusEl = document.getElementById("status");
 const connectBtn = document.getElementById("connectBtn");
+const distEl = document.getElementById("dist");
 
 async function connect() {
   try {
@@ -86,6 +95,16 @@ async function connect() {
     server = await device.gatt.connect();
     const service = await server.getPrimaryService(SERVICE_UUID);
     rxChar = await service.getCharacteristic(RX_UUID);
+
+    // Subscribe to distance notifications from the robot
+    try {
+      txChar = await service.getCharacteristic(TX_UUID);
+      await txChar.startNotifications();
+      txChar.addEventListener("characteristicvaluechanged", handleDistanceNotify);
+    } catch (notifyErr) {
+      console.error("Distance notify not available:", notifyErr);
+    }
+
     statusEl.textContent = "Connected to " + device.name;
     statusEl.className = "status connected";
     connectBtn.textContent = "Disconnect";
@@ -95,11 +114,20 @@ async function connect() {
   }
 }
 
+function handleDistanceNotify(event) {
+  const value = event.target.value;
+  const decoder = new TextDecoder("utf-8");
+  const text = decoder.decode(value);
+  distEl.textContent = text;
+}
+
 function onDisconnected() {
   statusEl.textContent = "Not connected";
   statusEl.className = "status disconnected";
   connectBtn.textContent = "Connect via Bluetooth";
   rxChar = null;
+  txChar = null;
+  distEl.textContent = "--";
 }
 
 connectBtn.addEventListener("click", () => {
