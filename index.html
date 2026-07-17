@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>QUADRAPUD RC</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0; font-family: -apple-system, Roboto, Arial, sans-serif;
+    background: #10231b; color: #eee; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
+  }
+  h1 { font-size: 20px; margin: 18px 0 4px; }
+  .status { font-size: 13px; color: #9ad; margin-bottom: 16px; }
+  .status.connected { color: #4ade80; }
+  .status.disconnected { color: #f87171; }
+  #connectBtn {
+    background: #1D9E75; color: white; border: none; border-radius: 12px;
+    padding: 14px 28px; font-size: 16px; font-weight: 600; margin-bottom: 20px;
+  }
+  #connectBtn:active { background: #17835f; }
+  .dpad {
+    display: grid; grid-template-columns: repeat(3, 76px);
+    grid-template-rows: repeat(3, 60px); gap: 10px; margin-bottom: 20px;
+  }
+  .ctrl-btn {
+    background: #16332a; border: 1px solid #2a5747; border-radius: 12px;
+    color: #eee; font-size: 22px; display: flex; align-items: center;
+    justify-content: center; touch-action: manipulation;
+  }
+  .ctrl-btn.active { background: #1D9E75; border-color: #2ecc91; }
+  .extra-row { display: flex; gap: 12px; margin-bottom: 20px; }
+  .extra-btn {
+    background: #16332a; border: 1px solid #2a5747; border-radius: 12px;
+    color: #eee; font-size: 15px; padding: 14px 20px; font-weight: 600;
+  }
+  .extra-btn.active { background: #1D9E75; border-color: #2ecc91; }
+  .footer { font-size: 11px; color: #667; text-align: center; margin-top: auto; padding-top: 20px; }
+</style>
+</head>
+<body>
+  <h1>🕷️ Spider Robot</h1>
+  <div id="status" class="status disconnected">Not connected</div>
+  <button id="connectBtn">Connect via Bluetooth</button>
+
+  <div class="dpad">
+    <div></div>
+    <button class="ctrl-btn" data-cmd="F">▲</button>
+    <div></div>
+    <button class="ctrl-btn" data-cmd="L">◀</button>
+    <button class="ctrl-btn" data-cmd="S">■</button>
+    <button class="ctrl-btn" data-cmd="R">▶</button>
+    <div></div>
+    <button class="ctrl-btn" data-cmd="B">▼</button>
+    <div></div>
+  </div>
+
+  <div class="extra-row">
+    <button class="extra-btn" data-cmd="D">💃 Dance</button>
+    <button class="extra-btn" data-cmd="P">⬇️ Pushup</button>
+  </div>
+
+  <div class="footer">Hold a button to move · release to stop</div>
+
+<script>
+const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const RX_UUID       = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // write (app -> robot)
+
+let device, server, rxChar;
+let currentActive = null;
+
+const statusEl = document.getElementById("status");
+const connectBtn = document.getElementById("connectBtn");
+
+function setStatus(message, state = "disconnected") {
+  statusEl.textContent = message;
+  statusEl.className = `status ${state}`;
+}
+
+function setConnectButtonState(connected) {
+  connectBtn.textContent = connected ? "Disconnect" : "Connect via Bluetooth";
+}
+
+async function requestBluetoothDevice() {
+  if (!navigator.bluetooth) {
+    throw new Error("Web Bluetooth is not available in this browser. Please use Chrome or Edge on Android, Windows, macOS, or Linux.");
+  }
+
+  try {
+    return await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE_UUID] }],
+      optionalServices: [SERVICE_UUID]
+    });
+  } catch (err) {
+    if (err.name === "NotFoundError" || err.name === "AbortError") {
+      return await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [SERVICE_UUID]
+      });
+    }
+    throw err;
+  }
+}
+
+async function connect() {
+  try {
+    connectBtn.disabled = true;
+    setStatus("Requesting Bluetooth device...", "disconnected");
+    device = await requestBluetoothDevice();
+    setStatus("Connecting...", "disconnected");
+    device.addEventListener("gattserverdisconnected", onDisconnected);
+    server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    rxChar = await service.getCharacteristic(RX_UUID);
+    setStatus("Connected to " + (device.name || "device"), "connected");
+    setConnectButtonState(true);
+  } catch (err) {
+    console.error(err);
+    setStatus("Connection failed: " + (err.message || err), "disconnected");
+    rxChar = null;
+    device = null;
+    server = null;
+    setConnectButtonState(false);
+  } finally {
+    connectBtn.disabled = false;
+  }
+}
+
+function onDisconnected() {
+  setStatus("Not connected", "disconnected");
+  setConnectButtonState(false);
+  rxChar = null;
+  server = null;
+}
+
+connectBtn.addEventListener("click", () => {
+  if (device && device.gatt && device.gatt.connected) {
+    device.gatt.disconnect();
+  } else {
+    connect();
+  }
+});
+
+async function sendCmd(cmd) {
+  if (!rxChar) return;
+  try {
+    const encoder = new TextEncoder();
+    await rxChar.writeValue(encoder.encode(cmd));
+  } catch (err) {
+    console.error("Send failed", err);
+  }
+}
+
+function bindHold(btn) {
+  const cmd = btn.dataset.cmd;
+  const start = (e) => {
+    e.preventDefault();
+    document.querySelectorAll(".ctrl-btn, .extra-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentActive = cmd;
+    sendCmd(cmd);
+  };
+  const end = (e) => {
+    e.preventDefault();
+    if (currentActive === cmd) {
+      btn.classList.remove("active");
+      currentActive = null;
+      sendCmd("S");
+    }
+  };
+  btn.addEventListener("mousedown", start);
+  btn.addEventListener("touchstart", start, { passive: false });
+  btn.addEventListener("mouseup", end);
+  btn.addEventListener("mouseleave", end);
+  btn.addEventListener("touchend", end, { passive: false });
+  btn.addEventListener("touchcancel", end, { passive: false });
+}
+
+document.querySelectorAll(".ctrl-btn[data-cmd], .extra-btn[data-cmd]").forEach(bindHold);
+
+// Stop button is a simple tap, not hold
+document.querySelector('[data-cmd="S"]').addEventListener("click", () => sendCmd("S"));
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch((err) => {
+    console.warn("Service worker registration failed", err);
+  });
+}
+
+if (!navigator.bluetooth) {
+  setStatus("Web Bluetooth is not available. Please use Chrome or Edge on Android, Windows, macOS, or Linux.", "disconnected");
+  connectBtn.disabled = true;
+}
+</script>
+</body>
+</html>
