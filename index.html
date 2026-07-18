@@ -12,33 +12,61 @@
     --accent-dark: #17835f;
     --accent-bright: #2ecc91;
     --accent-text: #4ade80;
+    --bg: #10231b;
+    --panel: #16332a;
+    --panel-border: #2a5747;
+    --text: #eee;
+    --muted: #667;
+  }
+  body.light-mode {
+    --bg: #f4f7f5;
+    --panel: #ffffff;
+    --panel-border: #d7e0da;
+    --text: #12261d;
+    --muted: #8a978f;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   body {
     margin: 0; font-family: -apple-system, Roboto, Arial, sans-serif;
-    background: #10231b; color: #eee; min-height: 100vh;
+    background: var(--bg); color: var(--text); min-height: 100vh;
     display: flex; flex-direction: column; align-items: center;
     padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
-    transition: background 0.3s ease;
+    transition: background 0.3s ease, color 0.3s ease;
   }
-  h1 { font-size: 20px; margin: 18px 0 4px; }
-  .status { font-size: 13px; color: #9ad; margin-bottom: 16px; }
+  .top-row { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 340px; margin-top: 8px; }
+  h1 { font-size: 20px; margin: 10px 0 4px; }
+  #themeToggle {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px;
+    color: var(--text); font-size: 18px; width: 40px; height: 40px; margin-top: 8px;
+  }
+  .status { font-size: 13px; color: #9ad; margin-bottom: 10px; }
   .status.connected { color: var(--accent-text); }
   .status.disconnected { color: #f87171; }
+
+  .banner {
+    display: none; width: 100%; max-width: 340px; background: #3a2410; border: 1px solid #d97706;
+    color: #fbbf24; border-radius: 12px; padding: 10px 14px; font-size: 13px;
+    margin-bottom: 12px; text-align: center; cursor: pointer;
+  }
+  .banner.show { display: block; }
+
   #connectBtn {
     background: var(--accent); color: white; border: none; border-radius: 12px;
-    padding: 14px 28px; font-size: 16px; font-weight: 600; margin-bottom: 20px;
+    padding: 14px 28px; font-size: 16px; font-weight: 600; margin-bottom: 14px;
     transition: background 0.3s ease;
   }
   #connectBtn:active { background: var(--accent-dark); }
-  .distance-box {
-    background: #16332a; border: 1px solid #2a5747; border-radius: 12px;
-    padding: 10px 24px; margin-bottom: 16px; font-size: 15px; text-align: center;
+
+  .info-row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; justify-content: center; }
+  .distance-box, .quality-box {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px;
+    padding: 10px 16px; font-size: 14px; text-align: center;
   }
-  .distance-box span { font-weight: 700; color: var(--accent-text); font-size: 19px; }
+  .distance-box span { font-weight: 700; color: var(--accent-text); font-size: 18px; }
+
   .speed-box {
-    background: #16332a; border: 1px solid var(--accent-dark); border-radius: 12px;
-    padding: 10px 16px; margin-bottom: 16px; font-size: 15px;
+    background: var(--panel); border: 1px solid var(--accent-dark); border-radius: 12px;
+    padding: 10px 16px; margin-bottom: 12px; font-size: 15px;
     display: flex; align-items: center; gap: 14px;
     transition: border-color 0.3s ease;
   }
@@ -48,37 +76,82 @@
     transition: background 0.3s ease;
   }
   .speed-btn:active { background: var(--accent-dark); }
-  .speed-level { font-weight: 700; color: var(--accent-text); font-size: 18px; min-width: 60px; text-align: center; transition: color 0.3s ease; }
+  .speed-level { font-weight: 700; color: var(--accent-text); font-size: 18px; min-width: 60px; text-align: center; }
+
+  .mode-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .mode-btn {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px;
+    color: var(--text); font-size: 13px; padding: 10px 14px; font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+    transition: transform 0.1s ease;
+  }
+  .mode-btn.active { background: var(--accent); border-color: var(--accent-bright); color: white; }
+
+  /* Instant tap feedback, independent of BLE confirmation */
+  @keyframes pressPulse {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(0.92); }
+    100% { transform: scale(1); }
+  }
+  .pressed { animation: pressPulse 0.22s ease; }
+
   .dpad {
     display: grid; grid-template-columns: repeat(3, 76px);
-    grid-template-rows: repeat(3, 60px); gap: 10px; margin-bottom: 20px;
+    grid-template-rows: repeat(3, 60px); gap: 10px; margin-bottom: 16px;
   }
   .ctrl-btn {
-    background: #16332a; border: 1px solid #2a5747; border-radius: 12px;
-    color: #eee; font-size: 22px; display: flex; align-items: center;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px;
+    color: var(--text); font-size: 22px; display: flex; align-items: center;
     justify-content: center; touch-action: manipulation;
   }
-  .ctrl-btn.active { background: var(--accent); border-color: var(--accent-bright); }
-  .extra-row { display: flex; gap: 12px; margin-bottom: 20px; }
+  .ctrl-btn.active { background: var(--accent); border-color: var(--accent-bright); color: white; }
+  .ctrl-btn:disabled { opacity: 0.4; }
+
+  .extra-row { display: flex; gap: 12px; margin-bottom: 12px; }
   .extra-btn {
-    background: #16332a; border: 1px solid #2a5747; border-radius: 12px;
-    color: #eee; font-size: 15px; padding: 14px 20px; font-weight: 600;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px;
+    color: var(--text); font-size: 15px; padding: 14px 20px; font-weight: 600;
   }
-  .extra-btn.active { background: var(--accent); border-color: var(--accent-bright); }
-  .footer { font-size: 11px; color: #667; text-align: center; margin-top: auto; padding-top: 20px; }
+  .extra-btn.active { background: var(--accent); border-color: var(--accent-bright); color: white; }
+  .extra-btn:disabled { opacity: 0.4; }
+
+  #macroBtn {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px;
+    color: var(--text); font-size: 14px; padding: 12px 20px; font-weight: 600; margin-bottom: 14px;
+    transition: transform 0.1s ease;
+  }
+  #macroBtn.running { background: #dc2626; border-color: #f87171; color: white; }
+
+  .footer { font-size: 11px; color: var(--muted); text-align: center; margin-top: auto; padding-top: 16px; }
 </style>
 </head>
 <body>
-  <h1>🕷️ Spider Robot</h1>
+  <div class="top-row">
+    <h1>🕷️ Spider Robot</h1>
+    <button id="themeToggle" title="Toggle light/dark">🌙</button>
+  </div>
   <div id="status" class="status disconnected">Not connected</div>
+
+  <div id="lowBatteryBanner" class="banner">
+    ⚠️ Estimated runtime exceeded — robot is resting.<br>Tap here after a recharge/battery swap.
+  </div>
+
   <button id="connectBtn">Connect via Bluetooth</button>
 
-  <div class="distance-box">Distance: <span id="dist">--</span> cm</div>
+  <div class="info-row">
+    <div class="distance-box">Distance: <span id="dist">--</span> cm</div>
+    <div class="quality-box">Link: <span id="quality">--</span></div>
+  </div>
 
   <div class="speed-box">
     <button class="speed-btn" id="speedDown">−</button>
     <div class="speed-level">Speed <span id="speedLevel">2</span>/4</div>
     <button class="speed-btn" id="speedUp">+</button>
+  </div>
+
+  <div class="mode-row">
+    <button class="mode-btn" id="autoModeBtn">🧭 Auto Wander</button>
+    <button class="mode-btn" id="gaitBtn">🚶 Gait: Trot</button>
   </div>
 
   <div class="dpad">
@@ -98,47 +171,63 @@
     <button class="extra-btn" data-cmd="P">⬇️ Pushup</button>
   </div>
 
+  <button id="macroBtn">▶️ Demo Sequence</button>
+
   <div class="footer">Hold a button to move · release to stop</div>
 
 <script>
 const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-const RX_UUID       = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // write (app -> robot)
-const TX_UUID       = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // notify (robot -> app)
+const RX_UUID       = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+const TX_UUID       = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 
 let device, server, rxChar, txChar;
 let currentActive = null;
-let currentSpeedLevel = 2; // matches ESP32 default; kept in sync locally for instant UI feedback
+let currentSpeedLevel = 2;
+let autoModeOn = false;
+let gaitStyle = 0; // 0 = trot, 1 = wave
+let macroRunning = false;
+let macroCancelled = false;
+let manualLight = false;
 
-// One color theme per speed level: 1 = calm/slow, 4 = intense/fast
+// Ping/latency tracking
+let pingSentAt = 0;
+let pingIntervalHandle = null;
+
 const SPEED_THEMES = {
-  1: { bg: "#0d1f2e", accent: "#3b82f6", accentDark: "#2563eb", accentBright: "#60a5fa", accentText: "#60a5fa" },
-  2: { bg: "#10231b", accent: "#1D9E75", accentDark: "#17835f", accentBright: "#2ecc91", accentText: "#4ade80" },
-  3: { bg: "#2a1f0d", accent: "#d97706", accentDark: "#b45309", accentBright: "#fbbf24", accentText: "#fbbf24" },
-  4: { bg: "#2a0d0d", accent: "#dc2626", accentDark: "#b91c1c", accentBright: "#f87171", accentText: "#f87171" }
+  1: { accent: "#3b82f6", accentDark: "#2563eb", accentBright: "#60a5fa", accentText: "#60a5fa" },
+  2: { accent: "#1D9E75", accentDark: "#17835f", accentBright: "#2ecc91", accentText: "#4ade80" },
+  3: { accent: "#d97706", accentDark: "#b45309", accentBright: "#fbbf24", accentText: "#fbbf24" },
+  4: { accent: "#dc2626", accentDark: "#b91c1c", accentBright: "#f87171", accentText: "#f87171" }
 };
 
-function applyTheme(level) {
+function applyAccentTheme(level) {
   const theme = SPEED_THEMES[level] || SPEED_THEMES[2];
   const root = document.documentElement.style;
   root.setProperty("--accent", theme.accent);
   root.setProperty("--accent-dark", theme.accentDark);
   root.setProperty("--accent-bright", theme.accentBright);
   root.setProperty("--accent-text", theme.accentText);
-  document.body.style.background = theme.bg;
 }
 
 function updateSpeedUI(level) {
   currentSpeedLevel = level;
   speedLevelEl.textContent = level;
-  applyTheme(level);
+  applyAccentTheme(level);
 }
 
 const statusEl = document.getElementById("status");
 const connectBtn = document.getElementById("connectBtn");
 const distEl = document.getElementById("dist");
+const qualityEl = document.getElementById("quality");
 const speedLevelEl = document.getElementById("speedLevel");
 const speedUpBtn = document.getElementById("speedUp");
 const speedDownBtn = document.getElementById("speedDown");
+const autoModeBtn = document.getElementById("autoModeBtn");
+const gaitBtn = document.getElementById("gaitBtn");
+const macroBtn = document.getElementById("macroBtn");
+const themeToggle = document.getElementById("themeToggle");
+const lowBatteryBanner = document.getElementById("lowBatteryBanner");
+const allDirectionalBtns = () => document.querySelectorAll('.ctrl-btn[data-cmd="F"], .ctrl-btn[data-cmd="B"], .ctrl-btn[data-cmd="L"], .ctrl-btn[data-cmd="R"]');
 
 async function connect() {
   try {
@@ -151,34 +240,84 @@ async function connect() {
     const service = await server.getPrimaryService(SERVICE_UUID);
     rxChar = await service.getCharacteristic(RX_UUID);
 
-    // Subscribe to distance notifications from the robot
     try {
       txChar = await service.getCharacteristic(TX_UUID);
       await txChar.startNotifications();
-      txChar.addEventListener("characteristicvaluechanged", handleDistanceNotify);
+      txChar.addEventListener("characteristicvaluechanged", handleNotify);
     } catch (notifyErr) {
-      console.error("Distance notify not available:", notifyErr);
+      console.error("Notify not available:", notifyErr);
     }
 
     statusEl.textContent = "Connected to " + device.name;
     statusEl.className = "status connected";
     connectBtn.textContent = "Disconnect";
+
+    startPingLoop();
   } catch (err) {
     statusEl.textContent = "Connection failed: " + err.message;
     statusEl.className = "status disconnected";
   }
 }
 
-function handleDistanceNotify(event) {
+function handleNotify(event) {
   const value = event.target.value;
   const decoder = new TextDecoder("utf-8");
   const text = decoder.decode(value);
+
   if (text.startsWith("D:")) {
     distEl.textContent = text.slice(2);
   } else if (text.startsWith("S:")) {
     const level = parseInt(text.slice(2), 10);
-    if (!isNaN(level)) updateSpeedUI(level); // confirms/corrects the optimistic update
+    if (!isNaN(level)) updateSpeedUI(level);
+  } else if (text.startsWith("A:")) {
+    autoModeOn = text.slice(2) === "1";
+    updateAutoModeUI();
+  } else if (text.startsWith("G:")) {
+    gaitStyle = parseInt(text.slice(2), 10) || 0;
+    updateGaitUI();
+  } else if (text === "L:PONG") {
+    const latency = Math.round(performance.now() - pingSentAt);
+    updateQualityUI(latency);
+  } else if (text === "B:LOW") {
+    lowBatteryBanner.classList.add("show");
+  } else if (text === "B:OK") {
+    lowBatteryBanner.classList.remove("show");
   }
+}
+
+function updateAutoModeUI() {
+  autoModeBtn.classList.toggle("active", autoModeOn);
+  // While wandering, manual directional buttons shouldn't fight the robot
+  allDirectionalBtns().forEach(b => b.disabled = autoModeOn);
+}
+
+function updateGaitUI() {
+  gaitBtn.textContent = gaitStyle === 0 ? "🚶 Gait: Trot" : "🐢 Gait: Wave";
+}
+
+function updateQualityUI(latencyMs) {
+  let label;
+  if (latencyMs < 100) label = `🟢 Good (${latencyMs}ms)`;
+  else if (latencyMs < 300) label = `🟡 Fair (${latencyMs}ms)`;
+  else label = `🔴 Weak (${latencyMs}ms)`;
+  qualityEl.textContent = label;
+}
+
+function startPingLoop() {
+  if (pingIntervalHandle) clearInterval(pingIntervalHandle);
+  pingIntervalHandle = setInterval(() => {
+    if (!rxChar) return;
+    pingSentAt = performance.now();
+    sendCmd("Q");
+  }, 4000);
+}
+
+function stopPingLoop() {
+  if (pingIntervalHandle) {
+    clearInterval(pingIntervalHandle);
+    pingIntervalHandle = null;
+  }
+  qualityEl.textContent = "--";
 }
 
 function onDisconnected() {
@@ -188,6 +327,11 @@ function onDisconnected() {
   rxChar = null;
   txChar = null;
   distEl.textContent = "--";
+  autoModeOn = false;
+  updateAutoModeUI();
+  lowBatteryBanner.classList.remove("show");
+  stopPingLoop();
+  macroCancelled = true;
 }
 
 connectBtn.addEventListener("click", () => {
@@ -212,6 +356,7 @@ function bindHold(btn) {
   const cmd = btn.dataset.cmd;
   const start = (e) => {
     e.preventDefault();
+    if (btn.disabled) return;
     document.querySelectorAll(".ctrl-btn, .extra-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     currentActive = cmd;
@@ -235,10 +380,13 @@ function bindHold(btn) {
 
 document.querySelectorAll(".ctrl-btn[data-cmd], .extra-btn[data-cmd]").forEach(bindHold);
 
-// Stop button is a simple tap, not hold
-document.querySelector('[data-cmd="S"]').addEventListener("click", () => sendCmd("S"));
+document.querySelector('[data-cmd="S"]').addEventListener("click", () => {
+  sendCmd("S");
+  if (macroRunning) {
+    macroCancelled = true;
+  }
+});
 
-// Speed buttons are simple taps, not hold - update UI immediately, then notify the robot
 speedUpBtn.addEventListener("click", () => {
   if (currentSpeedLevel < 4) updateSpeedUI(currentSpeedLevel + 1);
   sendCmd("+");
@@ -246,6 +394,80 @@ speedUpBtn.addEventListener("click", () => {
 speedDownBtn.addEventListener("click", () => {
   if (currentSpeedLevel > 1) updateSpeedUI(currentSpeedLevel - 1);
   sendCmd("-");
+});
+
+autoModeBtn.addEventListener("click", () => {
+  pulseButton(autoModeBtn);
+  sendCmd("A"); // UI updates when the robot confirms via A: notification
+});
+
+gaitBtn.addEventListener("click", () => {
+  pulseButton(gaitBtn);
+  sendCmd("G"); // UI updates when the robot confirms via G: notification
+});
+
+lowBatteryBanner.addEventListener("click", () => {
+  sendCmd("Z");
+});
+
+themeToggle.addEventListener("click", () => {
+  pulseButton(themeToggle);
+  manualLight = !manualLight;
+  document.body.classList.toggle("light-mode", manualLight);
+  themeToggle.textContent = manualLight ? "☀️" : "🌙";
+});
+
+// ---- Instant tap-feedback animation, independent of BLE confirmation ----
+function pulseButton(btn) {
+  btn.classList.remove("pressed");
+  // Force reflow so the animation restarts even on rapid repeated taps
+  void btn.offsetWidth;
+  btn.classList.add("pressed");
+}
+
+// ---- Demo macro: a short scripted sequence, cancellable via Stop ----
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function runMacro() {
+  if (!rxChar || macroRunning) return;
+  macroRunning = true;
+  macroCancelled = false;
+  macroBtn.textContent = "⏹ Cancel Sequence";
+  macroBtn.classList.add("running");
+
+  const steps = [
+    { cmd: "F", holdMs: 2000 },
+    { cmd: "S", holdMs: 300 },
+    { cmd: "L", holdMs: 1200 },
+    { cmd: "S", holdMs: 300 },
+    { cmd: "D", holdMs: 1000 },
+    { cmd: "S", holdMs: 300 },
+    { cmd: "F", holdMs: 1500 },
+    { cmd: "S", holdMs: 300 },
+    { cmd: "P", holdMs: 1000 },
+  ];
+
+  for (const step of steps) {
+    if (macroCancelled) break;
+    await sendCmd(step.cmd);
+    await wait(step.holdMs);
+  }
+
+  await sendCmd("S");
+  macroRunning = false;
+  macroBtn.textContent = "▶️ Demo Sequence";
+  macroBtn.classList.remove("running");
+}
+
+macroBtn.addEventListener("click", () => {
+  pulseButton(macroBtn);
+  if (macroRunning) {
+    macroCancelled = true;
+  } else {
+    runMacro();
+  }
 });
 
 if ("serviceWorker" in navigator) {
@@ -256,8 +478,8 @@ if (!navigator.bluetooth) {
   statusEl.textContent = "Web Bluetooth not supported — use Chrome on Android";
 }
 
-// Apply default theme (Level 2) on load
-applyTheme(currentSpeedLevel);
+applyAccentTheme(currentSpeedLevel);
+updateGaitUI();
 </script>
 </body>
 </html>
