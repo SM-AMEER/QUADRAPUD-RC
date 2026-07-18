@@ -7,38 +7,48 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1D9E75">
 <style>
+  :root {
+    --accent: #1D9E75;
+    --accent-dark: #17835f;
+    --accent-bright: #2ecc91;
+    --accent-text: #4ade80;
+  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   body {
     margin: 0; font-family: -apple-system, Roboto, Arial, sans-serif;
     background: #10231b; color: #eee; min-height: 100vh;
     display: flex; flex-direction: column; align-items: center;
     padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
+    transition: background 0.3s ease;
   }
   h1 { font-size: 20px; margin: 18px 0 4px; }
   .status { font-size: 13px; color: #9ad; margin-bottom: 16px; }
-  .status.connected { color: #4ade80; }
+  .status.connected { color: var(--accent-text); }
   .status.disconnected { color: #f87171; }
   #connectBtn {
-    background: #1D9E75; color: white; border: none; border-radius: 12px;
+    background: var(--accent); color: white; border: none; border-radius: 12px;
     padding: 14px 28px; font-size: 16px; font-weight: 600; margin-bottom: 20px;
+    transition: background 0.3s ease;
   }
-  #connectBtn:active { background: #17835f; }
+  #connectBtn:active { background: var(--accent-dark); }
   .distance-box {
     background: #16332a; border: 1px solid #2a5747; border-radius: 12px;
     padding: 10px 24px; margin-bottom: 16px; font-size: 15px; text-align: center;
   }
-  .distance-box span { font-weight: 700; color: #4ade80; font-size: 19px; }
+  .distance-box span { font-weight: 700; color: var(--accent-text); font-size: 19px; }
   .speed-box {
-    background: #16332a; border: 1px solid #2a5747; border-radius: 12px;
+    background: #16332a; border: 1px solid var(--accent-dark); border-radius: 12px;
     padding: 10px 16px; margin-bottom: 16px; font-size: 15px;
     display: flex; align-items: center; gap: 14px;
+    transition: border-color 0.3s ease;
   }
   .speed-btn {
-    background: #1D9E75; border: none; border-radius: 10px; color: white;
+    background: var(--accent); border: none; border-radius: 10px; color: white;
     font-size: 20px; font-weight: 700; width: 40px; height: 40px;
+    transition: background 0.3s ease;
   }
-  .speed-btn:active { background: #17835f; }
-  .speed-level { font-weight: 700; color: #4ade80; font-size: 18px; min-width: 60px; text-align: center; }
+  .speed-btn:active { background: var(--accent-dark); }
+  .speed-level { font-weight: 700; color: var(--accent-text); font-size: 18px; min-width: 60px; text-align: center; transition: color 0.3s ease; }
   .dpad {
     display: grid; grid-template-columns: repeat(3, 76px);
     grid-template-rows: repeat(3, 60px); gap: 10px; margin-bottom: 20px;
@@ -48,13 +58,13 @@
     color: #eee; font-size: 22px; display: flex; align-items: center;
     justify-content: center; touch-action: manipulation;
   }
-  .ctrl-btn.active { background: #1D9E75; border-color: #2ecc91; }
+  .ctrl-btn.active { background: var(--accent); border-color: var(--accent-bright); }
   .extra-row { display: flex; gap: 12px; margin-bottom: 20px; }
   .extra-btn {
     background: #16332a; border: 1px solid #2a5747; border-radius: 12px;
     color: #eee; font-size: 15px; padding: 14px 20px; font-weight: 600;
   }
-  .extra-btn.active { background: #1D9E75; border-color: #2ecc91; }
+  .extra-btn.active { background: var(--accent); border-color: var(--accent-bright); }
   .footer { font-size: 11px; color: #667; text-align: center; margin-top: auto; padding-top: 20px; }
 </style>
 </head>
@@ -97,6 +107,31 @@ const TX_UUID       = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // notify (robot -
 
 let device, server, rxChar, txChar;
 let currentActive = null;
+let currentSpeedLevel = 2; // matches ESP32 default; kept in sync locally for instant UI feedback
+
+// One color theme per speed level: 1 = calm/slow, 4 = intense/fast
+const SPEED_THEMES = {
+  1: { bg: "#0d1f2e", accent: "#3b82f6", accentDark: "#2563eb", accentBright: "#60a5fa", accentText: "#60a5fa" },
+  2: { bg: "#10231b", accent: "#1D9E75", accentDark: "#17835f", accentBright: "#2ecc91", accentText: "#4ade80" },
+  3: { bg: "#2a1f0d", accent: "#d97706", accentDark: "#b45309", accentBright: "#fbbf24", accentText: "#fbbf24" },
+  4: { bg: "#2a0d0d", accent: "#dc2626", accentDark: "#b91c1c", accentBright: "#f87171", accentText: "#f87171" }
+};
+
+function applyTheme(level) {
+  const theme = SPEED_THEMES[level] || SPEED_THEMES[2];
+  const root = document.documentElement.style;
+  root.setProperty("--accent", theme.accent);
+  root.setProperty("--accent-dark", theme.accentDark);
+  root.setProperty("--accent-bright", theme.accentBright);
+  root.setProperty("--accent-text", theme.accentText);
+  document.body.style.background = theme.bg;
+}
+
+function updateSpeedUI(level) {
+  currentSpeedLevel = level;
+  speedLevelEl.textContent = level;
+  applyTheme(level);
+}
 
 const statusEl = document.getElementById("status");
 const connectBtn = document.getElementById("connectBtn");
@@ -141,7 +176,8 @@ function handleDistanceNotify(event) {
   if (text.startsWith("D:")) {
     distEl.textContent = text.slice(2);
   } else if (text.startsWith("S:")) {
-    speedLevelEl.textContent = text.slice(2);
+    const level = parseInt(text.slice(2), 10);
+    if (!isNaN(level)) updateSpeedUI(level); // confirms/corrects the optimistic update
   }
 }
 
@@ -202,9 +238,15 @@ document.querySelectorAll(".ctrl-btn[data-cmd], .extra-btn[data-cmd]").forEach(b
 // Stop button is a simple tap, not hold
 document.querySelector('[data-cmd="S"]').addEventListener("click", () => sendCmd("S"));
 
-// Speed buttons are simple taps, not hold
-speedUpBtn.addEventListener("click", () => sendCmd("+"));
-speedDownBtn.addEventListener("click", () => sendCmd("-"));
+// Speed buttons are simple taps, not hold - update UI immediately, then notify the robot
+speedUpBtn.addEventListener("click", () => {
+  if (currentSpeedLevel < 4) updateSpeedUI(currentSpeedLevel + 1);
+  sendCmd("+");
+});
+speedDownBtn.addEventListener("click", () => {
+  if (currentSpeedLevel > 1) updateSpeedUI(currentSpeedLevel - 1);
+  sendCmd("-");
+});
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -213,6 +255,9 @@ if ("serviceWorker" in navigator) {
 if (!navigator.bluetooth) {
   statusEl.textContent = "Web Bluetooth not supported — use Chrome on Android";
 }
+
+// Apply default theme (Level 2) on load
+applyTheme(currentSpeedLevel);
 </script>
 </body>
 </html>
