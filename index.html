@@ -28,6 +28,17 @@
     padding: 10px 24px; margin-bottom: 16px; font-size: 15px; text-align: center;
   }
   .distance-box span { font-weight: 700; color: #4ade80; font-size: 19px; }
+  .speed-box {
+    background: #16332a; border: 1px solid #2a5747; border-radius: 12px;
+    padding: 10px 16px; margin-bottom: 16px; font-size: 15px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .speed-btn {
+    background: #1D9E75; border: none; border-radius: 10px; color: white;
+    font-size: 20px; font-weight: 700; width: 40px; height: 40px;
+  }
+  .speed-btn:active { background: #17835f; }
+  .speed-level { font-weight: 700; color: #4ade80; font-size: 18px; min-width: 60px; text-align: center; }
   .dpad {
     display: grid; grid-template-columns: repeat(3, 76px);
     grid-template-rows: repeat(3, 60px); gap: 10px; margin-bottom: 20px;
@@ -53,6 +64,12 @@
   <button id="connectBtn">Connect via Bluetooth</button>
 
   <div class="distance-box">Distance: <span id="dist">--</span> cm</div>
+
+  <div class="speed-box">
+    <button class="speed-btn" id="speedDown">−</button>
+    <div class="speed-level">Speed <span id="speedLevel">2</span>/4</div>
+    <button class="speed-btn" id="speedUp">+</button>
+  </div>
 
   <div class="dpad">
     <div></div>
@@ -84,6 +101,9 @@ let currentActive = null;
 const statusEl = document.getElementById("status");
 const connectBtn = document.getElementById("connectBtn");
 const distEl = document.getElementById("dist");
+const speedLevelEl = document.getElementById("speedLevel");
+const speedUpBtn = document.getElementById("speedUp");
+const speedDownBtn = document.getElementById("speedDown");
 
 async function connect() {
   try {
@@ -118,7 +138,11 @@ function handleDistanceNotify(event) {
   const value = event.target.value;
   const decoder = new TextDecoder("utf-8");
   const text = decoder.decode(value);
-  distEl.textContent = text;
+  if (text.startsWith("D:")) {
+    distEl.textContent = text.slice(2);
+  } else if (text.startsWith("S:")) {
+    speedLevelEl.textContent = text.slice(2);
+  }
 }
 
 function onDisconnected() {
@@ -177,6 +201,10 @@ document.querySelectorAll(".ctrl-btn[data-cmd], .extra-btn[data-cmd]").forEach(b
 
 // Stop button is a simple tap, not hold
 document.querySelector('[data-cmd="S"]').addEventListener("click", () => sendCmd("S"));
+
+// Speed buttons are simple taps, not hold
+speedUpBtn.addEventListener("click", () => sendCmd("+"));
+speedDownBtn.addEventListener("click", () => sendCmd("-"));
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
